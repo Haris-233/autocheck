@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sissey's Auto-Parts — Order Spare Parts (Ghana)</title>
+<style>
+  :root{
+    --accent:#0057b7;
+    --accent-2:#ff6f00;
+    --muted:#666;
+    --card:#fff;
+    --bg:lavender;
+    --danger:#d9534f;
+    --success:#28a745;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{margin:0;background:var(--bg);color:#111}
+  header{background:linear-gradient(90deg,var(--accent),#2a9);color:orange;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  header h1{margin:0;font-size:30px;display:flex;gap:10px;align-items:center}
+  header .nav{display:flex;gap:8px;}
+  button, .btn{cursor:pointer;border:0;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.12);color:#fff}
+  main{padding:18px;max-width:1100px;margin:16px auto}
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  .card{background:var(--card);border-radius:10px;padding:14px;box-shadow:0 4px 14px rgba(20,30,50,0.06)}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .product{display:flex;flex-direction:column;border-radius:10px;overflow:hidden;border:1px solid #eee}
+  .product img{width:100%;height:160px;object-fit:cover;background:#fafafa}
+  .prod-body{padding:10px;display:flex;flex-direction:column;gap:8px}
+  .prod-row{display:flex;justify-content:space-between;align-items:center}
+  .muted{color:var(--muted);font-size:13px}
+  .price{font-weight:700;color:var(--accent-2)}
+  .admin{display:grid;gap:8px}
+  label{font-size:13px;color:#333}
+  input[type="text"],input[type="number"],input[type="email"],select,textarea{
+    width:100%;padding:8px;border-radius:8px;border:1px solid #e3e6ee;background:#fff;box-sizing:border-box
+  }
+  .small{font-size:13px;color:var(--muted)}
+  .cart-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;padding-right:6px}
+  .cart-item{display:flex;gap:8px;align-items:center;border-radius:8px;padding:8px;border:1px solid #f0f0f0}
+  .cart-item img{width:60px;height:45px;object-fit:cover;border-radius:6px}
+  .cart-meta{flex:1}
+  .qty{width:64px}
+  footer{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+  .tabs{display:flex;gap:8px}
+  .tab{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.06);color:#fff}
+  .hidden{display:none}
+  .center{display:flex;align-items:center;justify-content:center}
+  .order-summary{margin-top:10px;border-radius:8px;padding:10px;border:1px dashed #ddd;background:#fafafa}
+  .success {background:linear-gradient(90deg,#dff7e6,#e8fdf0);border-left:4px solid var(--success);padding:8px;border-radius:6px}
+  .danger {background:linear-gradient(90deg,#fdecea,#fff1f0);border-left:4px solid var(--danger);padding:8px;border-radius:6px}
+  a.small-link{color:var(--accent);font-size:13px;text-decoration:none}
+  .flex{display:flex;gap:8px;align-items:center}
+  .topbar-right{display:flex;gap:8px;align-items:center}
+  .btn-primary{background:var(--accent-2);color:#fff;padding:8px 12px;border-radius:8px}
+  .btn-ghost{background:#fff;color:#333;border:1px solid #eee}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .login-form{max-width:400px;margin:40px auto}
+  @media(max-width:920px){.layout{grid-template-columns:1fr} .topbar-right{margin-top:8px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚍Welcome To Sissey Auto-Parts— Order Tipper Spare Parts</h1>
+  <div class="topbar-right">
+    <div class="tabs">
+      <button class="tab" id="view-shop">Shop</button>
+      <button class="tab" id="view-admin">Admin</button>
+    </div>
+    <button id="view-cart" class="btn">Cart (<span id="cart-count">0</span>)</button>
+  </div>
+</header>
+
+<main>
+  <div class="layout">
+    <!-- LEFT: Shop / Admin main content -->
+    <section id="main-area">
+      <!-- Shop -->
+      <div id="shop-view" class="card">
+        <div class="controls">
+          <input id="search" type="text" placeholder="Search parts e.g. 'axle', 'hydraulic'..." />
+          <select id="filter-region">
+            <option value="">All categories</option>
+            <option value="axle">Axle</option>
+            <option value="brake">Brake</option>
+            <option value="hydraulic">Hydraulic</option>
+            <option value="body">Body</option>
+            <option value="electrical">Electrical</option>
+          </select>
+          <div style="margin-left:auto" class="small muted">Tip: Use Admin tab to add products (images, name, price).</div>
+        </div>
+
+        <div id="products" class="products-grid"></div>
+      </div>
+
+      <!-- Admin Login -->
+      <div id="admin-login-view" class="card hidden">
+        <div class="login-form">
+          <h3>Admin Login</h3>
+          <p class="small muted">Enter your credentials to access the admin panel</p>
+          <form id="login-form" onsubmit="return false;">
+            <label>Username
+              <input id="login-username" type="text" required placeholder="Enter username" />
+            </label>
+            <label>Password
+              <input id="login-password" type="password" required placeholder="Enter password" />
+            </label>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="login-btn" class="btn-primary">Login</button>
+              <button id="cancel-login" class="btn-ghost">Cancel</button>
+            </div>
+          </form>
+          <div id="login-msg" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <!-- Admin -->
+      <div id="admin-view" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>Add new product</h3>
+          <button id="logout-btn" class="btn-ghost">Logout</button>
+        </div>
+        <form id="product-form" class="admin" onsubmit="return false;">
+          <label>Product name <span class="small"> (required)</span>
+            <input id="p-name" type="text" required placeholder="e.g. Tipper Axle 12T"/>
+          </label>
+
+          <label>Category
+            <select id="p-category">
+              <option value="axle">Axle</option>
+              <option value="brake">Brake</option>
+              <option value="hydraulic">Hydraulic</option>
+              <option value="body">Body</option>
+              <option value="electrical">Electrical</option>
+            </select>
+          </label>
+
+          <div class="field-row">
+            <label>Unit price (GHS)
+              <input id="p-price" type="number" min="0" step="0.01" value="0.00" required />
+            </label>
+            <label>Stock qty
+              <input id="p-qty" type="number" min="0" step="1" value="10" required />
+            </label>
+          </div>
+
+          <label>Image (jpg/png) — preview below
+            <input id="p-image" type="file" accept="image/*" />
+          </label>
+          <div id="img-preview" class="center" style="padding:6px"><em class="small muted">No image selected</em></div>
+
+          <div style="display:flex;gap:8px">
+            <button id="add-product" class="btn-primary">Save product</button>
+            <button id="clear-products" class="btn-ghost">Clear all products</button>
+          </div>
+
+          <hr />
+
+          <h4>Existing products</h4>
+          <div id="admin-products" style="display:grid;gap:8px;max-height:240px;overflow:auto"></div>
+        </form>
+      </div>
+
+      <!-- Checkout / Cart view (toggle) -->
+      <div id="cart-view" class="card hidden">
+        <h3>Your Cart</h3>
+        <div class="cart-list" id="cart-list"></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+          <div class="muted">Subtotal:</div>
+          <div style="font-weight:700;margin-left:auto" id="cart-subtotal">GHS 0.00</div>
+        </div>
+
+        <hr />
+
+        <h4>Customer & Delivery Info</h4>
+        <form id="order-form" onsubmit="return false;">
+          <div class="field-row">
+            <label>Full name
+              <input id="cust-name" type="text" required placeholder="Full name" />
+            </label>
+            <label>Phone
+              <input id="cust-phone" type="tel" required placeholder="+233..." />
+            </label>
+          </div>
+
+          <label>Email
+            <input id="cust-email" type="email" placeholder="Enter Your Email" />
+          </label>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <label>Region
+              <select id="cust-region" required>
+                <option value="">Select region</option>
+                <option value="Greater Accra">Greater Accra</option>
+                <option value="Central">Central Region</option>
+              </select>
+            </label>
+            <label>Town
+              <select id="cust-town" required>
+                <option value="">Choose region first</option>
+              </select>
+            </label>
+          </div>
+
+          <label>Delivery address (landmark)
+            <textarea id="cust-address" rows="2" placeholder="Plot/Street, Landmark (optional)"></textarea>
+          </label>
+
+          <div style="display:flex;gap:8px">
+            <button id="place-order" class="btn-primary">Place order</button>
+            <button id="download-order" class="btn-ghost">Download order JSON</button>
+          </div>
+
+          <div id="order-msg" style="margin-top:10px"></div>
+        </form>
+      </div>
+
+    </section>
+
+    <!-- RIGHT: Sidebar (cart, info) -->
+    <aside>
+      <div class="card">
+        <h4>Quick cart</h4>
+        <div id="side-cart" class="cart-list"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="goto-cart" class="btn-primary">Go to checkout</button>
+          <button id="empty-cart" class="btn-ghost">Empty</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>Why order from us?</h4>
+        <ul class="small muted">
+          <li>Specialised tipper parts (axles, hydraulics, brakes)</li>
+          <li>Fast local delivery in Greater Accra & parts of Central Region</li>
+          <li>Pay on delivery or bank transfer (arrange in chat)</li>
+        </ul>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>Admin quick actions</h4>
+        <div class="small muted">You can add product images directly — they are saved to your browser storage (localStorage). To run a multi-user shop, connect a backend later.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  Built for Ghana — Greater Accra & Central Region. Open the "Admin" tab to add products. No backend required to try it locally.
+</footer>
+
+<script>
+/*
+  TipperPartsGH — single-file front-end demo
+  - Products & orders stored in localStorage
+  - Admin: Add product (name, price, category, qty, image)
+  - Shop: browse, search, add to cart
+  - Cart: adjust qty, fill order form (region -> towns), save order & download JSON
+*/
+
+/* ---------- Data: towns for Ghana regions (Greater Accra + Central) ---------- */
+const REGION_TOWNS = {
+  "Greater Accra": [
+    "Accra",
+    "Tema",
+    "Madina",
+    "East Legon",
+    "Spintex",
+    "Nungua",
+    "Teshie",
+    "Cantonments",
+    "Osu",
+    "Dansoman",
+    "La",
+    "Adenta",
+    "Ashaiman",
+    "Sakumono",
+    "Tesano",
+  ],
+  "Central": [
+    "Cape Coast",
+    "Elmina",
+    "Winneba",
+    "Mankessim",
+    "Saltpond",
+    "Agona Swedru",
+    "Kasoa",
+    "Twifo Hemang",
+    "Gomoa Fetteh",
+    "Anomabo",
+    "Moree"
+  ]
+};
+
+/* ---------- Admin credentials ---------- */
+const ADMIN_CREDENTIALS = {
+  username: "haris",
+  password: "fiddy"
+};
+
+/* ---------- Storage keys ---------- */
+const KEY_PRODUCTS = 'tp_products_v1';
+const KEY_CART = 'tp_cart_v1';
+const KEY_ORDERS = 'tp_orders_v1';
+const KEY_ADMIN_LOGGED_IN = 'tp_admin_logged_in';
+
+/* ---------- Helpers ---------- */
+function $(sel){return document.querySelector(sel);}
+function $all(sel){return Array.from(document.querySelectorAll(sel));}
+function money(g){return 'GHS ' + Number(g).toFixed(2);}
+
+/* ---------- Initial UI wiring ---------- */
+const shopView = $('#shop-view');
+const adminView = $('#admin-view');
+const cartView = $('#cart-view');
+const adminLoginView = $('#admin-login-view');
+
+$('#view-shop').addEventListener('click', ()=>{show('shop')});
+$('#view-admin').addEventListener('click', ()=>{showAdminOrLogin()});
+$('#view-cart').addEventListener('click', ()=>{show('cart')});
+$('#goto-cart').addEventListener('click', ()=>{show('cart')});
+$('#empty-cart').addEventListener('click', emptyCart);
+
+function show(name){
+  $('#shop-view').classList.toggle('hidden', name !== 'shop');
+  $('#admin-view').classList.toggle('hidden', name !== 'admin');
+  $('#cart-view').classList.toggle('hidden', name !== 'cart');
+  $('#admin-login-view').classList.add('hidden');
+}
+
+function showAdminOrLogin(){
+  const isLoggedIn = localStorage.getItem(KEY_ADMIN_LOGGED_IN) === 'true';
+  if (isLoggedIn) {
+    show('admin');
+  } else {
+    $('#shop-view').classList.add('hidden');
+    $('#admin-view').classList.add('hidden');
+    $('#cart-view').classList.add('hidden');
+    $('#admin-login-view').classList.remove('hidden');
+    $('#login-username').value = '';
+    $('#login-password').value = '';
+    $('#login-msg').innerHTML = '';
+  }
+}
+
+/* ---------- Login functionality ---------- */
+$('#login-btn').addEventListener('click', ()=>{
+  const username = $('#login-username').value.trim();
+  const password = $('#login-password').value;
+  
+  if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+    localStorage.setItem(KEY_ADMIN_LOGGED_IN, 'true');
+    show('admin');
+    flash('Admin login successful', 'success');
+  } else {
+    $('#login-msg').innerHTML = '<div class="danger">Invalid username or password</div>';
+  }
+});
+
+$('#cancel-login').addEventListener('click', ()=>{
+  show('shop');
+});
+
+$('#logout-btn').addEventListener('click', ()=>{
+  localStorage.removeItem(KEY_ADMIN_LOGGED_IN);
+  show('shop');
+  flash('Admin logged out', 'success');
+});
+
+/* ---------- Product storage & manipulation ---------- */
+function loadProducts(){
+  try{
+    const raw = localStorage.getItem(KEY_PRODUCTS);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){console.error(e); return [];}
+}
+function saveProducts(list){
+  localStorage.setItem(KEY_PRODUCTS, JSON.stringify(list));
+}
+
+/* Add default sample products on first load if empty */
+function ensureSampleProducts(){
+  let list = loadProducts();
+  if(list.length === 0){
+    list = [
+      // Axle Category
+      {
+        id: genId(),
+        name:'12T Rear Axle (Tipper)',
+        category:'axle',
+        price:1200.00,
+        qty:5,
+        img: placeholderDataURL('Axle')
+      },
+      {
+        id: genId(),
+        name:'Front Axle Assembly',
+        category:'axle',
+        price:950.00,
+        qty:3,
+        img: placeholderDataURL('Axle')
+      },
+      {
+        id: genId(),
+        name:'Axle Shaft Complete',
+        category:'axle',
+        price:450.00,
+        qty:8,
+        img: placeholderDataURL('Axle')
+      },
+      
+      // Brake Category
+      {
+        id: genId(),
+        name:'Brake Shoe Set (Heavy Duty)',
+        category:'brake',
+        price:220.00,
+        qty:15,
+        img: placeholderDataURL('Brake')
+      },
+      {
+        id: genId(),
+        name:'Air Brake Chamber',
+        category:'brake',
+        price:180.00,
+        qty:12,
+        img: placeholderDataURL('Brake')
+      },
+      {
+        id: genId(),
+        name:'Brake Drum (Heavy Duty)',
+        category:'brake',
+        price:320.00,
+        qty:7,
+        img: placeholderDataURL('Brake')
+      },
+      
+      // Hydraulic Category
+      {
+        id: genId(),
+        name:'Hydraulic Cylinder (Tipper Lift)',
+        category:'hydraulic',
+        price:850.00,
+        qty:8,
+        img: placeholderDataURL('Hydraulic')
+      },
+      {
+        id: genId(),
+        name:'Hydraulic Pump Assembly',
+        category:'hydraulic',
+        price:650.00,
+        qty:4,
+        img: placeholderDataURL('Hydraulic')
+      },
+      {
+        id: genId(),
+        name:'Hydraulic Hose Kit',
+        category:'hydraulic',
+        price:120.00,
+        qty:20,
+        img: placeholderDataURL('Hydraulic')
+      },
+      
+      // Body Category
+      {
+        id: genId(),
+        name:'Tipper Body Panel Set',
+        category:'body',
+        price:2800.00,
+        qty:2,
+        img: placeholderDataURL('Body')
+      },
+      {
+        id: genId(),
+        name:'Tailgate Assembly',
+        category:'body',
+        price:750.00,
+        qty:5,
+        img: placeholderDataURL('Body')
+      },
+      {
+        id: genId(),
+        name:'Body Mounting Kit',
+        category:'body',
+        price:180.00,
+        qty:10,
+        img: placeholderDataURL('Body')
+      },
+      
+      // Electrical Category
+      {
+        id: genId(),
+        name:'Wiring Harness Complete',
+        category:'electrical',
+        price:420.00,
+        qty:6,
+        img: placeholderDataURL('Electrical')
+      },
+      {
+        id: genId(),
+        name:'Starter Motor (Heavy Duty)',
+        category:'electrical',
+        price:380.00,
+        qty:4,
+        img: placeholderDataURL('Electrical')
+      },
+      {
+        id: genId(),
+        name:'Alternator 24V',
+        category:'electrical',
+        price:290.00,
+        qty:8,
+        img: placeholderDataURL('Electrical')
+      }
+    ];
+    saveProducts(list);
+    console.log('Sample products added:', list.length);
+  }
+}
+function genId(){return 'p_' + Math.random().toString(36).slice(2,9);}
+
+/* Very small placeholder image (base64) with text for demo */
+function placeholderDataURL(text){
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><rect width='100%' height='100%' fill='#f0f6ff'/><text x='50%' y='50%' font-size='40' text-anchor='middle' fill='#8aa8ff' font-family='Arial' dy='.35em'>${escapeHtml(text)}</text></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(svg);
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------- Cart management ---------- */
+function loadCart(){ try{ return JSON.parse(localStorage.getItem(KEY_CART) || '[]'); }catch(e){return [];} }
+function saveCart(c){ localStorage.setItem(KEY_CART, JSON.stringify(c)); updateCartUI(); }
+function addToCart(productId, qty=1){
+  const prod = loadProducts().find(p=>p.id===productId);
+  if(!prod){ alert('Product not found'); return; }
+  let cart = loadCart();
+  const existing = cart.find(i=>i.id===productId);
+  if(existing){
+    existing.qty = Math.min(prod.qty, existing.qty + qty);
+  } else {
+    cart.push({id:productId, qty:Math.min(prod.qty, qty)});
+  }
+  saveCart(cart);
+}
+
+/* ---------- UI Renders ---------- */
+function renderProducts(filterText='', filterCategory=''){
+  const container = $('#products');
+  const products = loadProducts();
+  const q = (filterText||'').trim().toLowerCase();
+  container.innerHTML = '';
+  
+  console.log('Rendering products:', products.length);
+  
+  const filtered = products.filter(p=>{
+    if(filterCategory && p.category !== filterCategory) return false;
+    if(!q) return true;
+    return (p.name||'').toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q);
+  });
+  
+  if(filtered.length===0){
+    container.innerHTML = '<div class="card muted">No products found. Use Admin tab to add tipper parts.</div>';
+    return;
+  }
+  
+  filtered.forEach(p=>{
+    const div = document.createElement('div');
+    div.className = 'product';
+    div.innerHTML = `
+      <img src="${p.img || placeholderDataURL(p.name)}" alt="${escapeHtml(p.name)}" />
+      <div class="prod-body">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-weight:700">${escapeHtml(p.name)}</div>
+            <div class="muted" style="font-size:12px">${escapeHtml(p.category)} • In stock: ${p.qty}</div>
+          </div>
+          <div class="price">${money(p.price)}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <input type="number" min="1" max="${p.qty}" value="1" style="width:80px;padding:6px;border-radius:6px;border:1px solid #eaeaea" class="choose-qty" />
+          <button class="btn-primary add-btn">Add to cart</button>
+          <button class="btn-ghost view-btn">View</button>
+        </div>
+      </div>
+    `;
+    
+    // bindings
+    const addBtn = div.querySelector('.add-btn');
+    const viewBtn = div.querySelector('.view-btn');
+    
+    addBtn.addEventListener('click', ()=>{
+      const qel = div.querySelector('.choose-qty');
+      let qty = Number(qel.value) || 1;
+      qty = Math.max(1, Math.min(qty, p.qty));
+      addToCart(p.id, qty);
+      flash(`Added ${qty} × ${p.name} to cart`, 'success');
+    });
+    
+    viewBtn.addEventListener('click', ()=>{
+      alert(`${p.name}\nPrice: ${money(p.price)}\nCategory: ${p.category}\nStock: ${p.qty}`);
+    });
+    
+    container.appendChild(div);
+  });
+}
+
+/* Admin UI */
+function bindAdmin(){
+  const file = $('#p-image');
+  const preview = $('#img-preview');
+  let lastImageData = null;
+
+  file.addEventListener('change', async (e)=>{
+    const f = e.target.files[0];
+    if(!f) { preview.innerHTML = '<em class="small muted">No image selected</em>'; lastImageData = null; return; }
+    if(!f.type.startsWith('image/')) { alert('Please select an image.'); file.value=''; return; }
+    const data = await readFileAsDataURL(f);
+    lastImageData = data;
+    preview.innerHTML = `<img src="${data}" style="max-width:100%;max-height:160px;border-radius:8px" alt="preview" />`;
+  });
+
+  $('#add-product').addEventListener('click', ()=>{
+    const name = $('#p-name').value.trim();
+    const cat = $('#p-category').value;
+    const price = Number($('#p-price').value);
+    const qty = Number($('#p-qty').value);
+    if(!name || !price || price < 0 || qty < 0){
+      alert('Please fill valid product details.');
+      return;
+    }
+    const prod = {
+      id: genId(),
+      name,
+      category:cat,
+      price: Number(price),
+      qty: Number(qty),
+      img: lastImageData || placeholderDataURL(name)
+    };
+    const arr = loadProducts();
+    arr.unshift(prod);
+    saveProducts(arr);
+    $('#p-name').value = '';
+    $('#p-price').value = '0.00';
+    $('#p-qty').value = '10';
+    $('#p-image').value = '';
+    lastImageData = null;
+    preview.innerHTML = '<em class="small muted">No image selected</em>';
+    renderProducts($('#search').value, $('#filter-region').value);
+    renderAdminProducts();
+    flash('Product saved', 'success');
+  });
+
+  $('#clear-products').addEventListener('click', ()=>{
+    if(!confirm('Delete ALL products from local storage? This cannot be undone.')) return;
+    saveProducts([]);
+    renderProducts();
+    renderAdminProducts();
+    flash('All products cleared', 'danger');
+  });
+
+  renderAdminProducts();
+}
+
+function renderAdminProducts(){
+  const container = $('#admin-products');
+  const products = loadProducts();
+  container.innerHTML = '';
+  if(products.length === 0) { container.innerHTML = '<div class="muted small">No products</div>'; return; }
+  products.forEach(p=>{
+    const item = document.createElement('div');
+    item.style.display = 'flex';
+    item.style.alignItems = 'center';
+    item.style.gap = '8px';
+    item.style.border = '1px solid #f0f0f0';
+    item.style.padding = '8px';
+    item.style.borderRadius = '8px';
+    item.innerHTML = `
+      <img src="${p.img}" alt="${escapeHtml(p.name)}" width="80" height="55" style="object-fit:cover;border-radius:6px" />
+      <div style="flex:1">
+        <div style="font-weight:700">${escapeHtml(p.name)}</div>
+        <div class="muted small">${escapeHtml(p.category)} • ${money(p.price)} • stock ${p.qty}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn" style="background:#fff;color:#333" data-id="${p.id}">Delete</button>
+        <button class="btn" style="background:var(--accent);color:#fff" data-id-edit="${p.id}">Edit</button>
+      </div>
+    `;
+    
+    const deleteBtn = item.querySelector('[data-id]');
+    const editBtn = item.querySelector('[data-id-edit]');
+    
+    deleteBtn.addEventListener('click', (e)=>{
+      const id = e.target.getAttribute('data-id');
+      if(!confirm('Delete product?')) return;
+      const list = loadProducts().filter(x=>x.id!==id);
+      saveProducts(list);
+      renderAdminProducts();
+      renderProducts($('#search').value, $('#filter-region').value);
+      flash('Product deleted', 'danger');
+    });
+    
+    editBtn.addEventListener('click', (e)=>{
+      const id = e.target.getAttribute('data-id-edit');
+      const p = loadProducts().find(x=>x.id===id);
+      if(!p) return;
+      // populate admin inputs to edit
+      $('#p-name').value = p.name;
+      $('#p-category').value = p.category;
+      $('#p-price').value = p.price;
+      $('#p-qty').value = p.qty;
+      $('#p-image').value = '';
+      document.getElementById('img-preview').innerHTML = `<img src="${p.img}" style="max-width:100%;max-height:160px;border-radius:8px" />`;
+      // replace add-product handler temporarily to save edits
+      const saveBtn = $('#add-product');
+      const oldHandler = saveBtn.onclick;
+      saveBtn.textContent = 'Update product';
+      saveBtn.onclick = ()=>{
+        p.name = $('#p-name').value.trim() || p.name;
+        p.category = $('#p-category').value;
+        p.price = Number($('#p-price').value);
+        p.qty = Number($('#p-qty').value);
+        // if new file selected, read it:
+        const f = $('#p-image').files[0];
+        (f ? readFileAsDataURL(f) : Promise.resolve(p.img)).then(data=>{
+          p.img = data;
+          const arr = loadProducts().map(x=>x.id===p.id? p : x);
+          saveProducts(arr);
+          $('#p-name').value=''; $('#p-price').value='0.00'; $('#p-qty').value='10'; $('#p-image').value=''; $('#img-preview').innerHTML='<em class="small muted">No image selected</em>';
+          saveBtn.textContent = 'Save product';
+          saveBtn.onclick = oldHandler;
+          renderAdminProducts();
+          renderProducts($('#search').value, $('#filter-region').value);
+          flash('Product updated', 'success');
+        });
+      };
+    });
+    container.appendChild(item);
+  });
+}
+
+/* ---------- Utilities ---------- */
+function readFileAsDataURL(file){ 
+  return new Promise((res,rej)=>{ 
+    const fr = new FileReader(); 
+    fr.onload = ()=>res(fr.result); 
+    fr.onerror = rej; 
+    fr.readAsDataURL(file); 
+  }); 
+}
+
+function flash(msg, type='success'){
+  const el = document.createElement('div'); 
+  el.className = (type==='success'? 'success' : 'danger'); 
+  el.textContent = msg;
+  document.body.appendChild(el);
+  el.style.position='fixed'; 
+  el.style.right='16px'; 
+  el.style.bottom='16px'; 
+  el.style.zIndex=9999;
+  setTimeout(()=>el.remove(), 3000);
+}
+
+/* ---------- Cart UI updates ---------- */
+function updateCartUI(){
+  const cart = loadCart();
+  const sideCart = $('#side-cart');
+  const cartList = $('#cart-list');
+  const cartCount = cart.reduce((s,i)=>s+i.qty,0);
+  $('#cart-count').textContent = cartCount;
+  sideCart.innerHTML = '';
+  cartList.innerHTML = '';
+  const products = loadProducts();
+  let subtotal = 0;
+  
+  if(cart.length===0){
+    sideCart.innerHTML = '<div class="muted small">Cart is empty</div>';
+    cartList.innerHTML = '<div class="muted small">Cart is empty — add items from shop.</div>';
+  } else {
+    cart.forEach(item=>{
+      const p = products.find(x=>x.id===item.id);
+      if(!p) return;
+      subtotal += p.price * item.qty;
+      
+      // side cart
+      const sc = document.createElement('div');
+      sc.className = 'cart-item';
+      sc.innerHTML = `
+        <img src="${p.img}" alt="${escapeHtml(p.name)}" />
+        <div class="cart-meta">
+          <div style="font-weight:700">${escapeHtml(p.name)}</div>
+          <div class="muted small">${money(p.price)} • Qty: ${item.qty}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn" data-id="${p.id}" title="remove">–</button>
+          <button class="btn" data-id-plus="${p.id}" title="add">+</button>
+        </div>
+      `;
+      
+      sc.querySelector('[data-id]').addEventListener('click', ()=>{
+        changeCartQty(p.id, -1);
+      });
+      sc.querySelector('[data-id-plus]').addEventListener('click', ()=>{
+        changeCartQty(p.id, +1);
+      });
+      sideCart.appendChild(sc);
+
+      // full cart list
+      const cl = document.createElement('div');
+      cl.className = 'cart-item';
+      cl.innerHTML = `
+        <img src="${p.img}" alt="${escapeHtml(p.name)}" />
+        <div class="cart-meta">
+          <div style="font-weight:700">${escapeHtml(p.name)}</div>
+          <div class="muted small">Unit: ${money(p.price)}</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+            <input type="number" class="qty" min="1" max="${p.qty}" value="${item.qty}" />
+            <div style="margin-left:auto;font-weight:700">${money(p.price * item.qty)}</div>
+          </div>
+        </div>
+        <div><button class="btn" data-remove="${p.id}">Remove</button></div>
+      `;
+      
+      cl.querySelector('.qty').addEventListener('change', (e)=>{
+        let q = Number(e.target.value) || 1; 
+        q = Math.max(1, Math.min(q, p.qty));
+        setCartQty(p.id, q);
+      });
+      
+      cl.querySelector('[data-remove]').addEventListener('click', ()=>{
+        removeFromCart(p.id);
+      });
+      cartList.appendChild(cl);
+    });
+  }
+  $('#cart-subtotal').textContent = money(subtotal);
+}
+
+/* Cart helpers */
+function changeCartQty(productId, delta){
+  let cart = loadCart();
+  const idx = cart.findIndex(i=>i.id===productId);
+  if(idx === -1) return;
+  const products = loadProducts();
+  const p = products.find(x=>x.id===productId);
+  let newQty = cart[idx].qty + delta;
+  newQty = Math.max(0, Math.min(p.qty, newQty));
+  if(newQty === 0) cart.splice(idx,1);
+  else cart[idx].qty = newQty;
+  saveCart(cart);
+}
+
+function setCartQty(productId, qty){
+  let cart = loadCart();
+  const idx = cart.findIndex(i=>i.id===productId);
+  if(idx === -1) return;
+  const products = loadProducts();
+  const p = products.find(x=>x.id===productId);
+  qty = Math.max(1, Math.min(p.qty, qty));
+  cart[idx].qty = qty;
+  saveCart(cart);
+}
+
+function removeFromCart(productId){
+  let cart = loadCart();
+  cart = cart.filter(i=>i.id!==productId);
+  saveCart(cart);
+}
+
+function emptyCart(){
+  if(!confirm('Empty cart?')) return;
+  saveCart([]);
+  flash('Cart emptied', 'danger');
+}
+
+/* ---------- Orders ---------- */
+function loadOrders(){ try{ return JSON.parse(localStorage.getItem(KEY_ORDERS) || '[]'); }catch(e){ return []; } }
+function saveOrder(order){
+  const arr = loadOrders();
+  arr.unshift(order);
+  localStorage.setItem(KEY_ORDERS, JSON.stringify(arr));
+}
+
+/* ---------- Order form & actions ---------- */
+function bindOrderForm(){
+  // region -> towns
+  $('#cust-region').addEventListener('change', (e)=>{
+    const region = e.target.value;
+    const townSel = $('#cust-town');
+    townSel.innerHTML = '';
+    if(!region){ townSel.innerHTML = '<option value="">Choose region first</option>'; return; }
+    const towns = REGION_TOWNS[region] || [];
+    towns.forEach(t=>{ 
+      const o = document.createElement('option'); 
+      o.value = t; 
+      o.textContent = t; 
+      townSel.appendChild(o); 
+    });
+  });
+
+  $('#place-order').addEventListener('click', ()=>{
+    const cart = loadCart();
+    if(cart.length === 0){ alert('Cart is empty'); return; }
+    const name = $('#cust-name').value.trim();
+    const phone = $('#cust-phone').value.trim();
+    const email = $('#cust-email').value.trim();
+    const region = $('#cust-region').value;
+    const town = $('#cust-town').value;
+    const address = $('#cust-address').value.trim();
+    if(!name || !phone || !region || !town){ alert('Please complete required fields'); return; }
+    
+    // build order
+    const products = loadProducts();
+    const items = cart.map(ci=>{
+      const p = products.find(pp=>pp.id === ci.id);
+      return {
+        id: ci.id,
+        name: p ? p.name : 'Unknown',
+        unitPrice: p ? p.price : 0,
+        qty: ci.qty,
+        lineTotal: (p ? p.price : 0) * ci.qty
+      };
+    });
+    
+    const subtotal = items.reduce((s,i)=>s+i.lineTotal,0);
+    const order = {
+      id: 'ORD_' + Date.now().toString(36),
+      createdAt: new Date().toISOString(),
+      customer: {name, phone, email, region, town, address},
+      items,
+      subtotal,
+      status: 'pending'
+    };
+    
+    // Save order and reduce product stock (client-side only)
+    saveOrder(order);
+    
+    // update stocks
+    const prods = loadProducts().map(p=>{
+      const c = cart.find(ci => ci.id === p.id);
+      if(c) p.qty = Math.max(0, p.qty - c.qty);
+      return p;
+    });
+    
+    saveProducts(prods);
+    saveCart([]);
+    renderProducts($('#search').value, $('#filter-region').value);
+    renderAdminProducts();
+    updateCartUI();
+
+    $('#order-msg').innerHTML = `<div class="success">Order placed — <strong>${order.id}</strong>. We will contact you at ${escapeHtml(phone)}. Download JSON below for your record.</div>`;
+    // keep last order in memory for download button
+    lastPlacedOrder = order;
+    flash('Order placed successfully', 'success');
+  });
+
+  $('#download-order').addEventListener('click', ()=>{
+    if(!lastPlacedOrder){ alert('No recent placed order in this session. Place an order first.'); return; }
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lastPlacedOrder, null, 2));
+    const a = document.createElement('a');
+    a.href = dataStr;
+    a.download = `${lastPlacedOrder.id}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+}
+
+/* ---------- Bind search/filter ---------- */
+$('#search').addEventListener('input', (e)=>renderProducts(e.target.value, $('#filter-region').value));
+$('#filter-region').addEventListener('change', (e)=>renderProducts($('#search').value, e.target.value));
+
+/* ---------- Startup ---------- */
+let lastPlacedOrder = null;
+
+// Initialize the application
+function initApp() {
+  console.log('Initializing app...');
+  ensureSampleProducts();
+  renderProducts();
+  bindAdmin();
+  updateCartUI();
+  bindOrderForm();
+  console.log('App initialized successfully');
+}
+
+// Start the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', initApp);
+
+/* Expose some debug helpers (optional) */
+window.__tp = {
+  loadProducts, saveProducts, loadCart, saveCart, loadOrders
+};
+
+</script>
+</body>
+</html>
